@@ -1,0 +1,13 @@
+# Mode A: personal deployment on your laptop/desktop. SQLite, no TLS, LAN access on port 8000.
+# Run from the repo root:  docker compose -f deployment/local/docker-compose.yml up -d --build
+services:
+  deskos:
+    build: { context: ../.., dockerfile: deployment/docker/Dockerfile }
+    restart: unless-stopped
+    ports: ["8000:8000"]
+    env_file: [.env]
+    environment:
+      DESKOS_ENV: production
+    volumes: [deskos-data:/data]
+volumes:
+  deskos-data:

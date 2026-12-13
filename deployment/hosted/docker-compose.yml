@@ -1,0 +1,45 @@
+# Mode B: hosted multi-user deployment. PostgreSQL + Caddy (automatic HTTPS via Let's Encrypt).
+# Point a DNS A record at the server, then from the repo root:
+#   cp deployment/hosted/.env.example deployment/hosted/.env   # fill it in
+#   docker compose -f deployment/hosted/docker-compose.yml up -d --build
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: deskos
+      POSTGRES_USER: deskos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [pg-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deskos"]
+      interval: 10s
+      retries: 5
+
+  deskos:
+    build: { context: ../.., dockerfile: deployment/docker/Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    env_file: [.env]
+    environment:
+      DESKOS_ENV: production
+      DESKOS_DATABASE_URL: postgresql+psycopg://deskos:${POSTGRES_PASSWORD}@db:5432/deskos
+      DESKOS_PUBLIC_URL: https://${DESKOS_DOMAIN:?set DESKOS_DOMAIN in .env}
+    expose: ["8000"]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [deskos]
+    ports: ["80:80", "443:443"]
+    environment:
+      DESKOS_DOMAIN: ${DESKOS_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  pg-data:
+  caddy-data:
+  caddy-config:

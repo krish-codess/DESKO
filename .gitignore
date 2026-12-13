@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+# Node
+node_modules/
+frontend/dist/
+# Secrets / local config
+.env
+deployment/hosted/.env
+deployment/local/.env
+# Agent build output
+laptop-agent/build/
+laptop-agent/dist/
+*.spec
