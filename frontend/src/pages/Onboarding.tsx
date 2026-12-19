@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { useSettings } from '@/app/providers/SettingsProvider'
@@ -45,8 +45,15 @@ export default function Onboarding() {
     }
   }
 
+  // A real form, so the browser checks each step's fields (e.g. min/max) before moving on.
+  const next = (e: FormEvent) => {
+    e.preventDefault()
+    if (step < STEPS.length - 1) setStep((s) => s + 1)
+    else void finish()
+  }
+
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-6 py-8">
+    <form onSubmit={next} className="mx-auto flex min-h-dvh max-w-xl flex-col px-6 py-8">
       <p className="font-mono text-sm tracking-[0.25em]">DESKOS</p>
       <ol className="mt-8 flex gap-1" aria-label="Progress">
         {STEPS.map((s, i) => (
@@ -138,20 +145,14 @@ export default function Onboarding() {
       </div>
       {err && <p className="mb-3 text-sm text-danger">{err}</p>}
       <div className="flex justify-between">
-        <button className="btn btn-ghost" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>
+        <button type="button" className="btn btn-ghost" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>
           Back
         </button>
-        {step < STEPS.length - 1 ? (
-          <button className="btn btn-primary" onClick={() => setStep((s) => s + 1)}>
-            Continue
-          </button>
-        ) : (
-          <button className="btn btn-primary" disabled={busy} onClick={finish}>
-            {busy ? 'Saving…' : 'Finish'}
-          </button>
-        )}
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          {step < STEPS.length - 1 ? 'Continue' : busy ? 'Saving…' : 'Finish'}
+        </button>
       </div>
-    </div>
+    </form>
   )
 }
 

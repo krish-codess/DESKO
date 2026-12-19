@@ -61,7 +61,9 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     let msg = res.statusText
     try {
       const data = await res.json()
-      msg = typeof data.detail === 'string' ? data.detail : (data.detail?.[0]?.msg ?? msg)
+      const d = Array.isArray(data.detail) ? data.detail[0] : null
+      // Validation errors name the field, e.g. "water target ml: Input should be greater than or equal to 250"
+      msg = typeof data.detail === 'string' ? data.detail : d ? `${String(d.loc?.at(-1) ?? '').replace(/_/g, ' ')}: ${d.msg}` : msg
     } catch {
       /* non-JSON error */
     }

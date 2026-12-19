@@ -56,3 +56,13 @@ class AuditLog(Base):
     detail: Mapped[str] = mapped_column(Text, default="")
     ip: Mapped[str] = mapped_column(String(64), default="")
     at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+
+
+class Playbook(Base):
+    """The user's routine spreadsheet, stored as plain cell text per tab. One per user; re-upload replaces it."""
+
+    __tablename__ = "playbooks"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    filename: Mapped[str] = mapped_column(String(200))
+    tabs: Mapped[list] = mapped_column(JSON, default=list)  # [{name, rows: [[str, ...], ...]}]
+    uploaded_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)

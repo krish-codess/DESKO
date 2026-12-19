@@ -26,6 +26,7 @@ Rows belonging to another user always return **404**.
 - Notes: `GET /notes`, `POST /notes`, `DELETE /notes/{id}`, `POST /notes/{id}/to-task`
 - Agenda: `GET /agenda/today`, `GET /agenda/range?start&end`, `POST /agenda/events`, `PUT /agenda/events/{id}`, `DELETE /agenda/events/{id}?confirm=true`
 - Planning: `POST /planning/parse {text}`, `POST /planning/propose {items}`, `POST /planning/approve {items}` (only this writes)
+- Alfred: `GET /alfred/playbook`, `PUT /alfred/playbook?filename=x.xlsx` (raw .xlsx body, max 5 MB), `DELETE /alfred/playbook`, `POST /alfred/today` → items in the `/planning/parse` shape plus `note`; feed them to `/planning/propose`
 - Progress: `GET /progress/today`, `GET /progress/tomorrow`
 - Weather: `GET /weather`, `GET /weather/geocode?q=`
 

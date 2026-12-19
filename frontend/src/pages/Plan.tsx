@@ -1,8 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSettings } from '@/app/providers/SettingsProvider'
 import { useDictation } from '@/features/notes/useDictation'
-import { approvePlan, parsePlan, proposePlan, type ApprovedItem, type ParsedItem, type Proposal } from '@/features/planning/api'
+import {
+  alfredToday,
+  approvePlan,
+  deletePlaybook,
+  getPlaybook,
+  parsePlan,
+  proposePlan,
+  uploadPlaybook,
+  type ApprovedItem,
+  type ParsedItem,
+  type Playbook,
+  type Proposal,
+} from '@/features/planning/api'
 import { duration, timeOf } from '@/utils/format'
 
 type Stage = 'input' | 'items' | 'review' | 'done'
@@ -33,6 +45,8 @@ export default function Plan() {
   const [result, setResult] = useState<{ tasks: number; events: number; errors: string[] } | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [playbook, setPlaybook] = useState<Playbook | null>(null)
+  const [note, setNote] = useState('')
   const dict = useDictation((t) => setText((c) => (c ? `${c} ${t}` : t)))
 
   const run = async (fn: () => Promise<void>) => {
@@ -47,9 +61,27 @@ export default function Plan() {
     }
   }
 
+  useEffect(() => {
+    getPlaybook().then(setPlaybook, () => {})
+  }, [])
+
+  const upload = (file: File | undefined) => file && run(async () => setPlaybook(await uploadPlaybook(file)))
+  const forget = () => run(async () => (await deletePlaybook(), setPlaybook(null)))
+
+  const fromRoutine = () =>
+    run(async () => {
+      dict.stop()
+      const r = await alfredToday()
+      setItems(r.items)
+      setNote(r.note)
+      setSource(r.source === 'ai' ? `${r.day}'s routine, adjusted with AI` : r.warning ?? `${r.day}'s routine as written (no AI key configured)`)
+      setStage('items')
+    })
+
   const parse = () =>
     run(async () => {
       dict.stop()
+      setNote('')
       const r = await parsePlan(text)
       setItems(r.items)
       setSource(r.source === 'ai' ? 'Parsed with AI' : r.warning ?? 'Parsed with basic rules (no AI key configured)')
@@ -99,6 +131,38 @@ export default function Plan() {
             </button>
           </div>
           {!dict.supported && <p className="mt-4 text-xs text-muted">This browser has no built-in speech recognition. Use your keyboard's mic (Gboard), Windows dictation (Win+H) or Wispr Flow in the text box.</p>}
+
+          <div className="mt-10 border-t rule pt-6">
+            <p className="label">Alfred · your routine</p>
+            {playbook ? (
+              <>
+                <p className="mt-2 text-sm text-muted">
+                  {playbook.filename} · {playbook.tabs.length} tabs ·{' '}
+                  {playbook.routine_days.length ? `routine for ${playbook.routine_days.map((d) => d.slice(0, 3)).join(', ')}` : 'no day-by-time grid found'}
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <button className="btn btn-primary" disabled={busy} onClick={fromRoutine}>
+                    {busy ? 'Thinking…' : 'Plan today from my routine'}
+                  </button>
+                  <label className="btn btn-ghost cursor-pointer">
+                    Replace file
+                    <input type="file" accept=".xlsx" className="sr-only" onChange={(e) => (upload(e.target.files?.[0]), (e.target.value = ''))} />
+                  </label>
+                  <button className="label hover:text-danger" disabled={busy} onClick={forget}>
+                    Remove
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mt-2 text-sm text-muted">Upload your weekly routine as an .xlsx file. A tab with times down the side and days across the top becomes each day's plan; the other tabs (targets, notes) guide how Alfred rearranges it.</p>
+                <label className="btn mt-4 inline-block cursor-pointer">
+                  Upload spreadsheet
+                  <input type="file" accept=".xlsx" className="sr-only" onChange={(e) => (upload(e.target.files?.[0]), (e.target.value = ''))} />
+                </label>
+              </>
+            )}
+          </div>
         </section>
       )}
 
@@ -106,6 +170,7 @@ export default function Plan() {
         <section className="mt-6">
           <h1 className="display text-4xl">Check the list</h1>
           <p className="label mt-2 normal-case tracking-normal">{source}</p>
+          {note && <p className="mt-4 border-l-2 border-accent pl-3 italic">{note}</p>}
           <div className="mt-6">
             <div className="label grid grid-cols-[1fr_4.5rem_4.5rem_5rem_2rem] gap-2 border-b rule pb-2">
               <span>Item</span>
@@ -150,6 +215,7 @@ export default function Plan() {
           <p className="mt-2 text-sm text-muted">
             {duration(proposal.free_minutes)} free between {timeOf(proposal.window.start, h24)} and {timeOf(proposal.window.end, h24)}. Adjust times, choose which items go on your calendar, then approve.
           </p>
+          {note && <p className="mt-4 border-l-2 border-accent pl-3 italic">{note}</p>}
           {proposal.warnings.map((w) => (
             <p key={w.provider} className="mt-2 text-sm text-warn">{w.message}</p>
           ))}
@@ -218,7 +284,7 @@ export default function Plan() {
             <Link to="/" className="btn btn-primary">
               Back to board
             </Link>
-            <button className="btn" onClick={() => (setText(''), setStage('input'))}>
+            <button className="btn" onClick={() => (setText(''), setNote(''), setStage('input'))}>
               Plan more
             </button>
           </div>

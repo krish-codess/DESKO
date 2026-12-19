@@ -9,8 +9,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
-from app.api import (agenda, auth, career, devices, focus, health, integrations, notes, planning, progress,
-                     reminders, settings, tasks, weather)
+from app.api import (agenda, alfred, auth, career, devices, focus, health, integrations, notes, planning,
+                     progress, reminders, settings, tasks, weather)
 from app.core.config import get_settings
 from app.core.db import engine
 from app.scheduler import loop
@@ -47,7 +47,7 @@ def create_app() -> FastAPI:
         return resp
 
     for r in (auth, settings, tasks, focus, weather, agenda, integrations, health, reminders, career, notes,
-              planning, progress):
+              planning, progress, alfred):
         app.include_router(r.router)
     app.include_router(devices.router)
     app.include_router(devices.agent_router)
